@@ -285,7 +285,7 @@ sudo dockerd --validate --config-file /etc/docker/daemon.json
 sudo systemctl restart docker
 ```
 
-- **Log rotation:** without it container logs grow until the disk is full. The stacks themselves log to journald, because `json-file` can only rotate by size and the privacy policy promises 14 days; the time limit is a journald setting from [vps-edge](https://github.com/PhilippKlinger/vps-edge#log-retention).
+- **Log rotation:** without it container logs grow until the disk is full. The stacks themselves log to journald, because `json-file` can only rotate by size and the privacy policy promises 14 days; the time limit is a journald setting from vps-edge ([journald-retention.conf](https://github.com/PhilippKlinger/vps-edge/blob/main/host/journald-retention.conf)).
 - **`live-restore`:** containers keep running when the Docker service restarts, for example after an update.
 - **`no-new-privileges`:** processes in a container cannot gain rights through setuid binaries.
 - **`--validate` first:** a broken `daemon.json` would stop the service from starting.
@@ -382,9 +382,9 @@ Not done on purpose: rootless Docker (the proxy could not bind 80/443 without ex
 | `monitoring` | Caddy and Uptime Kuma, status page only | no |
 | `incident` | Uptime Kuma and the incident assistant, alert webhook only | no |
 
-The incident assistant ([vps-incident-assistant](https://github.com/PhilippKlinger/vps-incident-assistant)) reaches Amazon Bedrock only through its `outbound` network. Only public data goes there: the rule result, monitoring facts, changes from public repositories and runbook excerpts, processed in the EU; no personal data. Caddy, Uptime Kuma, the incident assistant and the Videoflix application containers drop all capabilities and set `no-new-privileges` (Caddy keeps only the one to bind 80/443). The Videoflix database and cache keep Docker's default capabilities and get `no-new-privileges` from the daemon default (step 6). Every image is pinned by digest. Caddy has its admin API off, sets security headers (HSTS, `nosniff`, referrer policy), removes the `Server` header and writes no access log, because activation and reset tokens are part of request paths.
+The incident assistant ([vps-incident-assistant](https://github.com/PhilippKlinger/vps-incident-assistant)) reaches Amazon Bedrock only through its `outbound` network. Only public data goes there: the rule result, monitoring facts, changes from public repositories and runbook excerpts, processed in the EU; no personal data. Caddy, Uptime Kuma, the incident assistant and the Videoflix application containers drop all capabilities and set `no-new-privileges` (Caddy keeps only the one to bind 80/443). The Videoflix database and cache keep Docker's default capabilities and get `no-new-privileges` from the daemon default (step 6). Every image is pinned by digest. Caddy has its admin API off, sets security headers (HSTS, `nosniff`, referrer policy), removes the `Server` header from the responses of the sites (its own redirect to HTTPS and its 502 still carry it) and writes no access log, because activation and reset tokens are part of request paths.
 
-**Commands:** the stack is started from the repository, see [vps-edge](https://github.com/PhilippKlinger/vps-edge#usage-on-the-server). A new project gets one file in `sites/` and joins `edge` as an external network.
+**Commands:** the stack is started from the repository, see its [compose.yaml](https://github.com/PhilippKlinger/vps-edge/blob/main/compose.yaml). A new project gets one file in `sites/` and joins `edge` as an external network.
 
 **Verify:**
 
@@ -525,8 +525,8 @@ The configuration and CI behind each step live in the repositories below.
 
 | Repository | Role |
 |---|---|
-| [vps-edge](https://github.com/PhilippKlinger/vps-edge) | Caddy configuration, networks `edge` and `monitoring`, log retention, CI that tests the proxy |
-| [vps-monitoring](https://github.com/PhilippKlinger/vps-monitoring) | Uptime Kuma stack, status page allowlist, dashboard only through a tunnel |
+| [vps-edge](https://github.com/PhilippKlinger/vps-edge) | Caddy configuration, networks `edge` and `monitoring`, status page allowlist, log retention, CI that tests the proxy |
+| [vps-monitoring](https://github.com/PhilippKlinger/vps-monitoring) | Uptime Kuma stack, dashboard only through a tunnel |
 | [videoflix-deploy](https://github.com/PhilippKlinger/videoflix-deploy) | Images pinned by digest, deploy workflow with smoke test and rollback, backup and restore test |
 | [vps-incident-assistant](https://github.com/PhilippKlinger/vps-incident-assistant) | Alert to GitHub issue, analysis drafted with an LLM on Amazon Bedrock (EU), public data only |
 
